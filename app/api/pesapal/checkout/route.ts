@@ -104,15 +104,27 @@ export async function POST(request: NextRequest) {
 
     // 2. Create PENDING order in MongoDB
     const merchantReference = crypto.randomUUID();
-    const order = await Order.create({
+    const orderData = {
       customer_name,
       customer_email,
       customer_phone,
       items,
       total_amount,
       pesapal_merchant_reference: merchantReference,
-      payment_status: "PENDING",
-    });
+      payment_status: "PENDING" as const,
+    };
+    let order;
+    try {
+      order = await Order.create(orderData);
+    } catch (err) {
+      const e = err as { code?: number; message?: string };
+      if (e?.code === 11000 && e.message?.includes("reference_1")) {
+        await Order.collection.dropIndex("reference_1").catch(() => undefined);
+        order = await Order.create(orderData);
+      } else {
+        throw err;
+      }
+    }
     createdOrderId = String(order._id);
 
     // 3. Split customer name

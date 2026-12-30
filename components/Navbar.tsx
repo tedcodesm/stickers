@@ -116,6 +116,13 @@ export default function Navbar() {
                 {link.label}
               </Link>
             ))}
+            <a
+              href="/admin/stickers"
+              onClick={() => setMobileOpen(false)}
+              className="text-white/50 hover:text-brand-red text-sm font-bold uppercase tracking-wider transition-colors"
+            >
+              Admin
+            </a>
           </div>
         )}
       </nav>
