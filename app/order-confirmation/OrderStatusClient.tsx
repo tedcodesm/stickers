@@ -125,10 +125,10 @@ export default function OrderStatusClient({
         >
           {status}
         </span>
-        <h1 className="font-bebas text-6xl text-white tracking-widest">
+        <h1 className="font-bebas text-4xl sm:text-6xl text-white tracking-widest">
           {copy.title}
         </h1>
-        <p className="text-white/50 mt-4 text-lg leading-relaxed">{copy.text}</p>
+        <p className="text-white/50 mt-4 text-base sm:text-lg leading-relaxed">{copy.text}</p>
 
         {!hasLookup && (
           <p className="text-white/40 text-sm mt-4">
@@ -179,20 +179,26 @@ export default function OrderStatusClient({
           </p>
         )}
 
-        <div className="mt-10 flex flex-wrap items-center justify-center gap-4">
+        <div className="mt-8 sm:mt-10 flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 sm:gap-4">
           {hasLookup && status === "PENDING" && (
             <button
               type="button"
               onClick={checkStatus}
               disabled={checking}
-              className="border border-white/30 hover:border-brand-red disabled:opacity-50 text-white font-bebas text-xl tracking-widest px-8 py-4 transition-colors"
+              className="w-full sm:w-auto border border-white/30 hover:border-brand-red disabled:opacity-50 text-white font-bebas text-xl tracking-widest px-8 py-4 transition-colors"
             >
               {checking ? "CHECKING..." : "CHECK PAYMENT STATUS"}
             </button>
           )}
           <Link
+            href="/orders"
+            className="w-full sm:w-auto inline-block border border-white/30 hover:border-brand-red text-white font-bebas text-xl tracking-widest px-8 py-4 transition-colors"
+          >
+            MY ORDERS &amp; REVIEWS
+          </Link>
+          <Link
             href="/shop"
-            className="inline-block bg-brand-red hover:bg-red-700 text-white font-bebas text-xl tracking-widest px-8 py-4 transition-colors"
+            className="w-full sm:w-auto inline-block bg-brand-red hover:bg-red-700 text-white font-bebas text-xl tracking-widest px-8 py-4 transition-colors"
           >
             BACK TO SHOP
           </Link>

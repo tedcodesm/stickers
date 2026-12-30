@@ -6,6 +6,7 @@ import Order from "@/lib/models/Order";
 import Sticker from "@/lib/models/Sticker";
 import { submitOrder, getOrRegisterIPN, normalizeKenyanPhone } from "@/lib/pesapal";
 import { finishPrice, FINISH_MULTIPLIER, Finish } from "@/lib/catalog";
+import { getCurrentUser } from "@/lib/auth";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -13,6 +14,14 @@ export async function POST(request: NextRequest) {
   let createdOrderId: string | null = null;
 
   try {
+    const user = await getCurrentUser();
+    if (!user) {
+      return NextResponse.json(
+        { error: "Please sign in or create an account to make a payment" },
+        { status: 401 }
+      );
+    }
+
     const body = await request.json();
 
     const customer_name = String(body?.customer_name || "").trim();
@@ -105,6 +114,7 @@ export async function POST(request: NextRequest) {
     // 2. Create PENDING order in MongoDB
     const merchantReference = crypto.randomUUID();
     const orderData = {
+      user_id: user.id,
       customer_name,
       customer_email,
       customer_phone,

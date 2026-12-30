@@ -26,6 +26,8 @@ body {
   color: var(--brand-white);
   font-family: 'Inter', sans-serif;
   -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
+  -webkit-tap-highlight-color: transparent;
 }
 
 /* ---- Utility classes ---- */

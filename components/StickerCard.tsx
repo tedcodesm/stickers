@@ -2,7 +2,9 @@
 
 import { useState } from "react";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import { useCart, CartItem } from "@/context/CartContext";
+import { useAuth } from "@/context/AuthContext";
 import { finishPrice } from "@/lib/catalog";
 
 interface StickerCardProps {
@@ -19,6 +21,8 @@ interface StickerCardProps {
 }
 
 export default function StickerCard({ sticker }: StickerCardProps) {
+  const router = useRouter();
+  const { user, loading } = useAuth();
   const { addItem } = useCart();
   const [added, setAdded] = useState(false);
 
@@ -27,6 +31,12 @@ export default function StickerCard({ sticker }: StickerCardProps) {
   const name = sticker.title || `${sticker.category} Sticker`;
 
   function handleAddToCart() {
+    if (loading) return;
+    if (!user) {
+      router.push("/login?next=/shop");
+      return;
+    }
+
     const item: Omit<CartItem, "id"> = {
       type: "PRE_MADE",
       sticker_id: sticker._id,
@@ -56,14 +66,14 @@ export default function StickerCard({ sticker }: StickerCardProps) {
       </div>
 
       {/* Price & Add to Cart */}
-      <div className="p-4 flex items-center justify-between gap-2">
-        <span className="text-brand-red font-bebas text-2xl">
+      <div className="p-2.5 sm:p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <span className="text-brand-red font-bebas text-xl sm:text-2xl leading-none">
           KES {finalPrice.toLocaleString()}
         </span>
         <button
           id={`add-to-cart-${sticker._id}`}
           onClick={handleAddToCart}
-          className="bg-brand-red hover:bg-red-700 text-white text-xs font-bold uppercase tracking-wider px-4 py-2 transition-colors whitespace-nowrap"
+          className="w-full sm:w-auto text-center bg-brand-red hover:bg-red-700 text-white text-xs font-bold uppercase tracking-wider px-3 sm:px-4 py-2 transition-colors whitespace-nowrap"
         >
           {added ? "✓ Added!" : "Add to Cart"}
         </button>

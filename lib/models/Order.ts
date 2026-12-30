@@ -13,6 +13,7 @@ export interface IOrderItem {
 }
 
 export interface IOrder extends Document {
+  user_id?: mongoose.Types.ObjectId;
   customer_name: string;
   customer_email: string;
   customer_phone: string;
@@ -44,6 +45,7 @@ const OrderItemSchema: Schema<IOrderItem> = new Schema({
 });
 
 const OrderSchema: Schema<IOrder> = new Schema({
+  user_id: { type: Schema.Types.ObjectId, ref: "User", index: true },
   customer_name: { type: String, required: true },
   customer_email: { type: String, required: true },
   customer_phone: { type: String, required: true },

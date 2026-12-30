@@ -6,7 +6,7 @@ const MAX_BYTES = 10 * 1024 * 1024;
 const ALLOWED_TYPES = new Set(["image/png", "image/jpeg", "image/webp"]);
 
 const input =
-  "w-full bg-neutral-900 border border-white/20 text-white px-4 py-3 text-sm focus:outline-none focus:border-brand-red transition-colors placeholder-white/20";
+  "w-full bg-neutral-900 border border-white/20 text-white px-4 py-3 text-base sm:text-sm focus:outline-none focus:border-brand-red transition-colors placeholder-white/20";
 const label = "text-white/50 text-xs uppercase tracking-widest block mb-1";
 
 export default function CustomPage() {
@@ -90,8 +90,8 @@ export default function CustomPage() {
 
   return (
     <div className="min-h-screen bg-brand-black">
-      <div className="max-w-xl mx-auto px-4 py-16">
-        <h1 className="font-bebas text-6xl text-white tracking-wider">CUSTOM STUDIO</h1>
+      <div className="max-w-xl mx-auto px-4 py-10 sm:py-16">
+        <h1 className="font-bebas text-4xl sm:text-6xl text-white tracking-wider">CUSTOM STUDIO</h1>
         <p className="text-white/40 text-sm mt-2 mb-8">Send us your picture and we will get in touch.</p>
 
         <form onSubmit={handleSubmit} className="space-y-5">

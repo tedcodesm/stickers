@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import StickerCard from "@/components/StickerCard";
+import ScrollingLoader from "@/components/ScrollingLoader";
 import { CATEGORIES } from "@/lib/catalog";
 
 const FILTERS = ["All", ...CATEGORIES];
@@ -72,15 +73,15 @@ export default function ShopClient() {
   }, [category]);
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
       {/* Category filter */}
-      <div className="flex flex-wrap gap-2 mb-10">
+      <div className="flex flex-wrap gap-2 mb-6 sm:mb-10">
         {FILTERS.map((cat) => (
           <button
             key={cat}
             id={`filter-${cat.toLowerCase()}`}
             onClick={() => setCategory(cat)}
-            className={`px-5 py-2 text-sm font-bold uppercase tracking-wider border transition-all ${
+            className={`px-3.5 sm:px-5 py-2 text-xs sm:text-sm font-bold uppercase tracking-wider border transition-all ${
               category === cat
                 ? "bg-brand-red text-white border-brand-red"
                 : "bg-transparent text-white/50 border-white/20 hover:border-white/50 hover:text-white"
@@ -93,16 +94,8 @@ export default function ShopClient() {
 
       {/* Grid */}
       {loading ? (
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
-          {Array(8).fill(null).map((_, i) => (
-            <div key={i} className="bg-neutral-900 border border-white/10 animate-pulse">
-              <div className="aspect-square bg-neutral-800" />
-              <div className="p-4 space-y-2">
-                <div className="h-3 bg-neutral-700 rounded w-3/4" />
-                <div className="h-3 bg-neutral-700 rounded w-1/2" />
-              </div>
-            </div>
-          ))}
+        <div className="flex items-center justify-center py-24 px-4">
+          <ScrollingLoader />
         </div>
       ) : error ? (
         <div className="bg-brand-red/10 border border-brand-red/30 p-8 text-center">
@@ -124,7 +117,7 @@ export default function ShopClient() {
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
           {stickers.map((sticker) => (
             <StickerCard key={sticker._id} sticker={sticker} />
           ))}

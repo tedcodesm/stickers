@@ -199,12 +199,12 @@ export default function AdminStickersPage() {
   return (
     <div className="min-h-screen bg-brand-black">
       {/* Header */}
-      <div className="border-b border-white/10 py-12 bg-neutral-950">
+      <div className="border-b border-white/10 py-8 sm:py-12 bg-neutral-950">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <span className="text-brand-red font-bold text-xs uppercase tracking-[0.3em]">
             Admin Panel
           </span>
-          <h1 className="font-bebas text-5xl text-white tracking-wider mt-1">
+          <h1 className="font-bebas text-4xl sm:text-5xl text-white tracking-wider mt-1">
             STICKER MANAGEMENT
           </h1>
           <p className="text-white/40 text-sm mt-1">Upload and manage pre-designed stickers</p>
@@ -238,7 +238,7 @@ export default function AdminStickersPage() {
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 grid lg:grid-cols-2 gap-12">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 grid lg:grid-cols-2 gap-10 sm:gap-12">
         {/* ── Upload Form ── */}
         <div>
           <h2 className="font-bebas text-3xl text-white tracking-widest mb-6">
@@ -258,12 +258,12 @@ export default function AdminStickersPage() {
                 onChange={(e) => setTitle(e.target.value)}
                 maxLength={100}
                 placeholder="e.g. JDM Drift Cat"
-                className="w-full bg-neutral-900 border border-white/20 text-white px-4 py-3 text-sm focus:outline-none focus:border-brand-red transition-colors placeholder-white/20"
+                className="w-full bg-neutral-900 border border-white/20 text-white px-4 py-3 text-base sm:text-sm focus:outline-none focus:border-brand-red transition-colors placeholder-white/20"
               />
             </div>
 
             {/* Category & Price */}
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label htmlFor="admin-category" className="text-white/50 text-xs uppercase tracking-widest block mb-1">
                   Category *
@@ -272,7 +272,7 @@ export default function AdminStickersPage() {
                   id="admin-category"
                   value={category}
                   onChange={(e) => setCategory(e.target.value)}
-                  className="w-full bg-neutral-900 border border-white/20 text-white px-4 py-3 text-sm focus:outline-none focus:border-brand-red transition-colors"
+                  className="w-full bg-neutral-900 border border-white/20 text-white px-4 py-3 text-base sm:text-sm focus:outline-none focus:border-brand-red transition-colors"
                 >
                   {CATEGORIES.map((c) => (
                     <option key={c} value={c}>{c}</option>
@@ -290,7 +290,7 @@ export default function AdminStickersPage() {
                   step="1"
                   value={price}
                   onChange={(e) => setPrice(e.target.value)}
-                  className="w-full bg-neutral-900 border border-white/20 text-white px-4 py-3 text-sm focus:outline-none focus:border-brand-red transition-colors"
+                  className="w-full bg-neutral-900 border border-white/20 text-white px-4 py-3 text-base sm:text-sm focus:outline-none focus:border-brand-red transition-colors"
                 />
               </div>
             </div>
@@ -381,7 +381,7 @@ export default function AdminStickersPage() {
               {stickers.map((s) => (
                 <div
                   key={s._id}
-                  className={`flex items-center gap-4 bg-neutral-900 border p-3 transition-colors ${
+                  className={`flex flex-wrap sm:flex-nowrap items-center gap-3 sm:gap-4 bg-neutral-900 border p-3 transition-colors ${
                     s.is_active ? "border-white/10" : "border-white/5 opacity-50"
                   }`}
                 >

@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useCart } from "@/context/CartContext";
+import { useAuth } from "@/context/AuthContext";
 
 interface CheckoutFormProps {
   onSuccess?: () => void;
@@ -20,12 +22,14 @@ function normalizePhone(input: string): string | null {
 
 export default function CheckoutForm({ onSuccess }: CheckoutFormProps) {
   const { items, totalAmount } = useCart();
+  const { user } = useAuth();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [needsAuth, setNeedsAuth] = useState(false);
   const [form, setForm] = useState({
-    customer_name: "",
-    customer_email: "",
-    customer_phone: "",
+    customer_name: user?.name || "",
+    customer_email: user?.email || "",
+    customer_phone: user?.phone || "",
   });
 
   function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
@@ -78,6 +82,11 @@ export default function CheckoutForm({ onSuccess }: CheckoutFormProps) {
         );
       }
 
+      if (res.status === 401) {
+        setNeedsAuth(true);
+        throw new Error(data.error || "Please sign in to make a payment");
+      }
+
       if (!res.ok) {
         throw new Error(data.error || `Checkout failed (HTTP ${res.status})`);
       }
@@ -114,7 +123,7 @@ export default function CheckoutForm({ onSuccess }: CheckoutFormProps) {
           onChange={handleChange}
           required
           placeholder="John Doe"
-          className="w-full bg-neutral-800 border border-white/20 text-white px-4 py-3 text-sm focus:outline-none focus:border-brand-red transition-colors placeholder-white/20"
+          className="w-full bg-neutral-800 border border-white/20 text-white px-4 py-3 text-base sm:text-sm focus:outline-none focus:border-brand-red transition-colors placeholder-white/20"
         />
       </div>
 
@@ -130,7 +139,7 @@ export default function CheckoutForm({ onSuccess }: CheckoutFormProps) {
           onChange={handleChange}
           required
           placeholder="john@example.com"
-          className="w-full bg-neutral-800 border border-white/20 text-white px-4 py-3 text-sm focus:outline-none focus:border-brand-red transition-colors placeholder-white/20"
+          className="w-full bg-neutral-800 border border-white/20 text-white px-4 py-3 text-base sm:text-sm focus:outline-none focus:border-brand-red transition-colors placeholder-white/20"
         />
       </div>
 
@@ -147,7 +156,7 @@ export default function CheckoutForm({ onSuccess }: CheckoutFormProps) {
           required
           placeholder="0712345678"
           maxLength={16}
-          className="w-full bg-neutral-800 border border-white/20 text-white px-4 py-3 text-sm focus:outline-none focus:border-brand-red transition-colors placeholder-white/20"
+          className="w-full bg-neutral-800 border border-white/20 text-white px-4 py-3 text-base sm:text-sm focus:outline-none focus:border-brand-red transition-colors placeholder-white/20"
         />
         <p className="text-white/30 text-xs mt-1">
           Format: 0712345678 or 254712345678
@@ -156,7 +165,12 @@ export default function CheckoutForm({ onSuccess }: CheckoutFormProps) {
 
       {error && (
         <p className="text-brand-red text-sm font-medium bg-brand-red/10 border border-brand-red/30 px-3 py-2">
-          {error}
+          {error}{" "}
+          {needsAuth && (
+            <Link href="/login?next=/shop" className="underline text-white ml-1">
+              Sign in
+            </Link>
+          )}
         </p>
       )}
 

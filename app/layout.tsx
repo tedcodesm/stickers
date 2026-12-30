@@ -1,7 +1,13 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import { AuthProvider } from "@/context/AuthContext";
 import { CartProvider } from "@/context/CartContext";
 import Navbar from "@/components/Navbar";
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+};
 
 export const metadata: Metadata = {
   title: "StickerKat — Premium Custom Stickers Kenya",
@@ -22,14 +28,15 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
-      <body className="bg-brand-black min-h-screen">
-        <CartProvider>
+      <body className="bg-brand-black min-h-screen overflow-x-hidden">
+        <AuthProvider>
+          <CartProvider>
           <Navbar />
           <main className="pt-[88px]">{children}</main>
-          <footer className="bg-neutral-950 border-t border-white/10 mt-24">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 grid grid-cols-2 md:grid-cols-4 gap-10">
+          <footer className="bg-neutral-950 border-t border-white/10 mt-14 sm:mt-24">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-8 sm:gap-10">
               {/* Brand */}
-              <div className="col-span-2 md:col-span-1">
+              <div className="sm:col-span-2 md:col-span-1">
                 <span className="font-bebas text-3xl text-white tracking-widest">STICKERKAT</span>
                 <p className="text-white/40 text-sm mt-3 leading-relaxed">
                   Premium custom stickers printed in Nairobi. Matte, Glossy & Holographic finishes.
@@ -75,7 +82,7 @@ export default function RootLayout({
               ))}
             </div>
 
-            <div className="border-t border-white/10 px-4 py-4 flex flex-col sm:flex-row items-center justify-between max-w-7xl mx-auto">
+            <div className="border-t border-white/10 px-4 py-4 flex flex-col sm:flex-row items-center justify-between max-w-7xl mx-auto text-center sm:text-left">
               <p className="text-white/30 text-xs">
                 © {new Date().getFullYear()} StickerKat. All rights reserved.
               </p>
@@ -84,7 +91,8 @@ export default function RootLayout({
               </p>
             </div>
           </footer>
-        </CartProvider>
+          </CartProvider>
+        </AuthProvider>
       </body>
     </html>
   );
