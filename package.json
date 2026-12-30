@@ -9,7 +9,10 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "formidable": "^3.5.4",
+    "mongoose": "^9.9.5",
     "next": "16.3.4",
+    "node-fetch": "^3.3.2",
     "react": "19.2.8",
     "react-dom": "19.2.8"
   },
