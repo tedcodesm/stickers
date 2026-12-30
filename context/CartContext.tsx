@@ -37,6 +37,21 @@ interface CartContextValue {
 
 const CartContext = createContext<CartContextValue | null>(null);
 
+function normalizeCartItems(rawItems: unknown[]): CartItem[] {
+  const seenStickerIds = new Set<string>();
+  const normalized: CartItem[] = [];
+  for (const entry of rawItems) {
+    if (!entry || typeof entry !== "object") continue;
+    const item = entry as CartItem;
+    if (item.type === "PRE_MADE" && item.sticker_id) {
+      if (seenStickerIds.has(item.sticker_id)) continue;
+      seenStickerIds.add(item.sticker_id);
+    }
+    normalized.push({ ...item, quantity: 1 });
+  }
+  return normalized;
+}
+
 export function CartProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([]);
   const hydratedRef = useRef(false);
@@ -48,9 +63,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
       if (raw) {
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed)) {
-          // Defer state update slightly via microtask to keep effect clean
+          const clean = normalizeCartItems(parsed);
           queueMicrotask(() => {
-            setItems(parsed);
+            setItems(clean);
             hydratedRef.current = true;
           });
           return;
@@ -74,20 +89,12 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const addItem = useCallback((item: Omit<CartItem, "id">) => {
     setItems((prev) => {
       if (item.type === "PRE_MADE" && item.sticker_id) {
-        const idx = prev.findIndex(
-          (i) =>
-            i.type === "PRE_MADE" &&
-            i.sticker_id === item.sticker_id &&
-            i.finish === item.finish &&
-            i.size === item.size
+        const exists = prev.some(
+          (i) => i.type === "PRE_MADE" && i.sticker_id === item.sticker_id
         );
-        if (idx !== -1) {
-          return prev.map((i, n) =>
-            n === idx ? { ...i, quantity: i.quantity + item.quantity } : i
-          );
-        }
+        if (exists) return prev;
       }
-      return [...prev, { ...item, id: crypto.randomUUID() }];
+      return [...prev, { ...item, quantity: 1, id: crypto.randomUUID() }];
     });
   }, []);
 
@@ -95,11 +102,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
     setItems((prev) => prev.filter((i) => i.id !== id));
   }, []);
 
-  const updateQuantity = useCallback((id: string, quantity: number) => {
-    if (quantity < 1) return;
-    setItems((prev) =>
-      prev.map((i) => (i.id === id ? { ...i, quantity } : i))
-    );
+  // Quantity is locked to 1 per sticker.
+  const updateQuantity = useCallback((_id: string, _quantity: number) => {
+    void _id;
+    void _quantity;
   }, []);
 
   const clearCart = useCallback(() => {
@@ -111,8 +117,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  const totalItems = items.reduce((acc, i) => acc + i.quantity, 0);
-  const totalAmount = items.reduce((acc, i) => acc + i.price * i.quantity, 0);
+  const totalItems = items.length;
+  const totalAmount = items.reduce((acc, i) => acc + i.price, 0);
 
   return (
     <CartContext.Provider

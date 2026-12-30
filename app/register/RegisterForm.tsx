@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
+import PasswordInput from "@/components/PasswordInput";
 
 function getSafeNext(raw: string | null): string {
   if (!raw || !raw.startsWith("/") || raw.startsWith("//")) return "/shop";
@@ -125,9 +126,8 @@ export default function RegisterForm() {
           <label htmlFor="register-password" className={labelClass}>
             Password * (min 6 characters)
           </label>
-          <input
+          <PasswordInput
             id="register-password"
-            type="password"
             required
             minLength={6}
             autoComplete="new-password"
@@ -142,9 +142,8 @@ export default function RegisterForm() {
           <label htmlFor="register-confirm" className={labelClass}>
             Confirm Password *
           </label>
-          <input
+          <PasswordInput
             id="register-confirm"
-            type="password"
             required
             minLength={6}
             autoComplete="new-password"

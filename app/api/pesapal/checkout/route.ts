@@ -55,19 +55,30 @@ export async function POST(request: NextRequest) {
 
     // Prices come from the database, never from the browser
     const items = [];
+    const seenStickerIds = new Set<string>();
     for (const item of cartItems) {
       const quantity = Number(item?.quantity);
       const finish = item?.finish as Finish;
-      const sticker = isValidObjectId(item?.sticker_id)
-        ? await Sticker.findOne({ _id: item.sticker_id, is_active: true })
+      if (!Number.isInteger(quantity) || quantity !== 1) {
+        return NextResponse.json(
+          { error: "Quantity is limited to 1 per sticker." },
+          { status: 400 }
+        );
+      }
+      const rawStickerId = String(item?.sticker_id || "");
+      if (isValidObjectId(rawStickerId)) {
+        if (seenStickerIds.has(rawStickerId)) {
+          return NextResponse.json(
+            { error: "Each sticker can only be ordered once per checkout." },
+            { status: 400 }
+          );
+        }
+        seenStickerIds.add(rawStickerId);
+      }
+      const sticker = isValidObjectId(rawStickerId)
+        ? await Sticker.findOne({ _id: rawStickerId, is_active: true })
         : null;
-      if (
-        !sticker ||
-        !Object.hasOwn(FINISH_MULTIPLIER, finish) ||
-        !Number.isInteger(quantity) ||
-        quantity < 1 ||
-        quantity > 1000
-      ) {
+      if (!sticker || !Object.hasOwn(FINISH_MULTIPLIER, finish)) {
         return NextResponse.json(
           { error: "An item in your cart is no longer available. Please clear the cart and add it again." },
           { status: 400 }
@@ -78,7 +89,7 @@ export async function POST(request: NextRequest) {
         sticker_id: sticker._id,
         size: "10x10 cm" as const,
         finish,
-        quantity,
+        quantity: 1,
         price: finishPrice(sticker.price, finish),
       });
     }

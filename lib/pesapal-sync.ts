@@ -1,5 +1,6 @@
 import dbConnect from "@/lib/db";
 import Order, { IOrder } from "@/lib/models/Order";
+import Sticker from "@/lib/models/Sticker";
 import { getTransactionStatus, mapPesapalStatus } from "@/lib/pesapal";
 
 export interface SyncOrderOptions {
@@ -99,5 +100,20 @@ export async function syncOrderPaymentStatus(
   }
 
   await order.save();
+
+  // Hide purchased stickers until an admin re-activates them.
+  // Only runs on the transition into COMPLETED so re-activated stickers stay active.
+  if (nextStatus === "COMPLETED" && !wasCompleted) {
+    const stickerIds = order.items.flatMap((item) =>
+      item.sticker_id ? [item.sticker_id] : []
+    );
+    if (stickerIds.length > 0) {
+      await Sticker.updateMany(
+        { _id: { $in: stickerIds } },
+        { $set: { is_active: false } }
+      );
+    }
+  }
+
   return order;
 }

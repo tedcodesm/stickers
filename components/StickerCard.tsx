@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useCart, CartItem } from "@/context/CartContext";
@@ -23,15 +22,17 @@ interface StickerCardProps {
 export default function StickerCard({ sticker }: StickerCardProps) {
   const router = useRouter();
   const { user, loading } = useAuth();
-  const { addItem } = useCart();
-  const [added, setAdded] = useState(false);
+  const { items, addItem } = useCart();
 
   const finish = "Matte" as const;
   const finalPrice = finishPrice(sticker.price, finish);
   const name = sticker.title || `${sticker.category} Sticker`;
+  const inCart = items.some(
+    (i) => i.type === "PRE_MADE" && i.sticker_id === sticker._id
+  );
 
   function handleAddToCart() {
-    if (loading) return;
+    if (loading || inCart) return;
     if (!user) {
       router.push("/login?next=/shop");
       return;
@@ -48,8 +49,6 @@ export default function StickerCard({ sticker }: StickerCardProps) {
       price: finalPrice,
     };
     addItem(item);
-    setAdded(true);
-    setTimeout(() => setAdded(false), 2000);
   }
 
   return (
@@ -73,9 +72,14 @@ export default function StickerCard({ sticker }: StickerCardProps) {
         <button
           id={`add-to-cart-${sticker._id}`}
           onClick={handleAddToCart}
-          className="w-full sm:w-auto text-center bg-brand-red hover:bg-red-700 text-white text-xs font-bold uppercase tracking-wider px-3 sm:px-4 py-2 transition-colors whitespace-nowrap"
+          disabled={inCart}
+          className={`w-full sm:w-auto text-center text-xs font-bold uppercase tracking-wider px-3 sm:px-4 py-2 transition-colors whitespace-nowrap ${
+            inCart
+              ? "bg-neutral-800 text-green-400 border border-green-500/40 cursor-default"
+              : "bg-brand-red hover:bg-red-700 text-white"
+          }`}
         >
-          {added ? "✓ Added!" : "Add to Cart"}
+          {inCart ? "✓ In Cart" : "Add to Cart"}
         </button>
       </div>
     </div>

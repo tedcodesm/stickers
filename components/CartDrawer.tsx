@@ -14,7 +14,7 @@ export default function CartDrawer({
   open: boolean;
   onClose: () => void;
 }) {
-  const { items, removeItem, updateQuantity, totalItems, totalAmount, clearCart } = useCart();
+  const { items, removeItem, totalItems, totalAmount, clearCart } = useCart();
   const { user, loading: authLoading } = useAuth();
   const [checkingOut, setCheckingOut] = useState(false);
   const showCheckout = checkingOut && items.length > 0 && Boolean(user);
@@ -108,29 +108,12 @@ export default function CartDrawer({
                         {item.size} · {item.finish}
                       </p>
                       <div className="flex flex-wrap items-center justify-between gap-2 mt-2">
-                        {/* Quantity */}
-                        <div className="flex items-center gap-1 border border-white/20">
-                          <button
-                            onClick={() => updateQuantity(item.id, item.quantity - 1)}
-                            aria-label="Decrease quantity"
-                            className="w-8 h-8 flex items-center justify-center text-white/60 hover:text-white hover:bg-white/10 transition-colors"
-                          >
-                            −
-                          </button>
-                          <span className="text-white text-sm font-bold min-w-5 text-center">
-                            {item.quantity}
-                          </span>
-                          <button
-                            onClick={() => updateQuantity(item.id, item.quantity + 1)}
-                            aria-label="Increase quantity"
-                            className="w-8 h-8 flex items-center justify-center text-white/60 hover:text-white hover:bg-white/10 transition-colors"
-                          >
-                            +
-                          </button>
-                        </div>
+                        <span className="text-white/50 text-xs uppercase tracking-wider border border-white/15 px-2.5 py-1">
+                          Qty: 1
+                        </span>
 
                         <span className="text-brand-red font-bebas text-xl">
-                          KES {(item.price * item.quantity).toLocaleString()}
+                          KES {item.price.toLocaleString()}
                         </span>
                       </div>
                     </div>
