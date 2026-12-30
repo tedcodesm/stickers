@@ -22,6 +22,15 @@ interface CustomRequest {
   createdAt: string;
 }
 
+interface QueuedFile {
+  id: string;
+  file: File;
+  previewUrl: string;
+}
+
+const MAX_BYTES = 10 * 1024 * 1024;
+const ALLOWED_TYPES = new Set(["image/png", "image/jpeg", "image/webp"]);
+
 async function parseJsonSafe<T>(res: Response): Promise<T & { error?: string }> {
   const raw = await res.text();
   try {
@@ -41,12 +50,25 @@ export default function AdminStickersPage() {
   const [price, setPrice] = useState(String(DEFAULT_PRICE));
   const [requests, setRequests] = useState<CustomRequest[] | null>(null);
   const [requestsError, setRequestsError] = useState("");
-  const [file, setFile] = useState<File | null>(null);
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [queuedFiles, setQueuedFiles] = useState<QueuedFile[]>([]);
+  const [uploadProgress, setUploadProgress] = useState<{ done: number; total: number } | null>(null);
   const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
   const [ipnBusy, setIpnBusy] = useState(false);
   const [ipnStatus, setIpnStatus] = useState<{ type: "success" | "error"; text: string } | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const queuedRef = useRef<QueuedFile[]>([]);
+
+  useEffect(() => {
+    queuedRef.current = queuedFiles;
+  }, [queuedFiles]);
+
+  useEffect(() => {
+    return () => {
+      for (const item of queuedRef.current) {
+        URL.revokeObjectURL(item.previewUrl);
+      }
+    };
+  }, []);
 
   const loadStickers = useCallback(async () => {
     setListError("");
@@ -109,48 +131,127 @@ export default function AdminStickersPage() {
   }, []);
 
   function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
-    const f = e.target.files?.[0];
-    if (!f) return;
-    setFile(f);
-    setMessage(null);
-    const reader = new FileReader();
-    reader.onload = (ev) => setPreviewUrl(ev.target?.result as string);
-    reader.readAsDataURL(f);
+    const selected = Array.from(e.target.files || []);
+    e.target.value = "";
+    if (selected.length === 0) return;
+
+    const valid: QueuedFile[] = [];
+    const skipped: string[] = [];
+
+    for (const f of selected) {
+      if (!ALLOWED_TYPES.has(f.type)) {
+        skipped.push(`${f.name} (unsupported type)`);
+        continue;
+      }
+      if (f.size > MAX_BYTES) {
+        skipped.push(`${f.name} (exceeds 10MB)`);
+        continue;
+      }
+      valid.push({
+        id: crypto.randomUUID(),
+        file: f,
+        previewUrl: URL.createObjectURL(f),
+      });
+    }
+
+    if (valid.length > 0) {
+      setQueuedFiles((prev) => [...prev, ...valid]);
+    }
+    if (skipped.length > 0) {
+      setMessage({
+        type: "error",
+        text: `Skipped ${skipped.length} file(s): ${skipped.join(", ")}`,
+      });
+    } else {
+      setMessage(null);
+    }
+  }
+
+  function removeQueuedFile(id: string) {
+    setQueuedFiles((prev) => {
+      const target = prev.find((item) => item.id === id);
+      if (target) URL.revokeObjectURL(target.previewUrl);
+      return prev.filter((item) => item.id !== id);
+    });
+  }
+
+  function clearQueuedFiles() {
+    setQueuedFiles((prev) => {
+      for (const item of prev) URL.revokeObjectURL(item.previewUrl);
+      return [];
+    });
+    if (fileInputRef.current) fileInputRef.current.value = "";
   }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!file) {
-      setMessage({ type: "error", text: "Please select an image file" });
+    if (queuedFiles.length === 0) {
+      setMessage({ type: "error", text: "Please select at least one image file" });
       return;
     }
+
+    const total = queuedFiles.length;
     setSubmitting(true);
     setMessage(null);
+    setUploadProgress({ done: 0, total });
+
+    let succeeded = 0;
+    const failedItems: QueuedFile[] = [];
+    const failedReasons: string[] = [];
+    let lastPrice = Number(price) || DEFAULT_PRICE;
 
     try {
-      const formData = new FormData();
-      formData.append("file", file);
-      formData.append("category", category);
-      if (title.trim()) formData.append("title", title.trim());
-      if (price.trim()) formData.append("price", price.trim());
+      for (let i = 0; i < queuedFiles.length; i++) {
+        const entry = queuedFiles[i];
+        try {
+          const formData = new FormData();
+          formData.append("file", entry.file);
+          formData.append("category", category);
+          if (title.trim()) formData.append("title", title.trim());
+          if (price.trim()) formData.append("price", price.trim());
 
-      const res = await fetch("/api/stickers", { method: "POST", body: formData });
-      const data = await parseJsonSafe<{ sticker?: Sticker }>(res);
-      if (!res.ok) throw new Error(data.error || `Upload failed (HTTP ${res.status})`);
+          const res = await fetch("/api/stickers", { method: "POST", body: formData });
+          const data = await parseJsonSafe<{ sticker?: Sticker }>(res);
+          if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
 
-      const uploadedPrice = data.sticker?.price ?? DEFAULT_PRICE;
-      setMessage({ type: "success", text: `${category} sticker uploaded at KES ${uploadedPrice}` });
-      setFile(null);
-      setPreviewUrl(null);
-      setTitle("");
-      setPrice(String(DEFAULT_PRICE));
+          if (data.sticker?.price) lastPrice = data.sticker.price;
+          succeeded += 1;
+          URL.revokeObjectURL(entry.previewUrl);
+        } catch (err) {
+          failedItems.push(entry);
+          failedReasons.push(
+            `${entry.file.name}: ${err instanceof Error ? err.message : "Upload failed"}`
+          );
+        }
+        setUploadProgress({ done: i + 1, total });
+      }
+
+      setQueuedFiles(failedItems);
       if (fileInputRef.current) fileInputRef.current.value = "";
 
-      await loadStickers();
-    } catch (err) {
-      setMessage({ type: "error", text: err instanceof Error ? err.message : "Something went wrong" });
+      if (failedItems.length === 0) {
+        setMessage({
+          type: "success",
+          text:
+            succeeded === 1
+              ? `${category} sticker uploaded at KES ${lastPrice}`
+              : `${succeeded} ${category} stickers uploaded at KES ${lastPrice} each`,
+        });
+        setTitle("");
+        setPrice(String(DEFAULT_PRICE));
+      } else {
+        setMessage({
+          type: "error",
+          text: `Uploaded ${succeeded}/${total}. Failed: ${failedReasons.join("; ")}`,
+        });
+      }
+
+      if (succeeded > 0) {
+        await loadStickers();
+      }
     } finally {
       setSubmitting(false);
+      setUploadProgress(null);
     }
   }
 
@@ -295,38 +396,101 @@ export default function AdminStickersPage() {
               </div>
             </div>
 
-            {/* Image upload */}
+            {/* Image upload (multi-select) */}
             <div>
-              <label className="text-white/50 text-xs uppercase tracking-widest block mb-1">Sticker Image *</label>
-              <div className="flex gap-3 items-start">
-                <label className="flex-1 border-2 border-dashed border-white/20 hover:border-brand-red cursor-pointer p-4 text-center transition-colors">
-                  <input
-                    ref={fileInputRef}
-                    id="admin-image"
-                    type="file"
-                    accept="image/png,image/jpeg,image/webp"
-                    className="hidden"
-                    onChange={handleFileChange}
-                  />
-                  {file ? (
-                    <p className="text-white text-sm font-bold">{file.name}</p>
-                  ) : (
-                    <p className="text-white/40 text-sm">Click to select PNG, JPG, or WEBP</p>
-                  )}
+              <div className="flex items-center justify-between mb-1">
+                <label className="text-white/50 text-xs uppercase tracking-widest">
+                  Sticker Images * (select one or more)
                 </label>
-                {previewUrl && (
-                  <div className="relative w-20 h-20 bg-neutral-800 border border-white/20 flex-shrink-0 flex items-center justify-center overflow-hidden">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={previewUrl} alt="Preview" className="w-full h-full object-contain p-1" />
-                  </div>
+                {queuedFiles.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={clearQueuedFiles}
+                    disabled={submitting}
+                    className="text-white/40 hover:text-brand-red text-xs uppercase tracking-wider disabled:opacity-50"
+                  >
+                    Clear all
+                  </button>
                 )}
               </div>
+
+              <label className="block border-2 border-dashed border-white/20 hover:border-brand-red cursor-pointer p-5 text-center transition-colors">
+                <input
+                  ref={fileInputRef}
+                  id="admin-image"
+                  type="file"
+                  multiple
+                  accept="image/png,image/jpeg,image/webp"
+                  className="hidden"
+                  onChange={handleFileChange}
+                  disabled={submitting}
+                />
+                {queuedFiles.length > 0 ? (
+                  <p className="text-white text-sm font-bold">
+                    {queuedFiles.length} image{queuedFiles.length === 1 ? "" : "s"} selected — click to add more
+                  </p>
+                ) : (
+                  <p className="text-white/40 text-sm">
+                    Click to select one or more PNG, JPG, or WEBP images (max 10MB each)
+                  </p>
+                )}
+              </label>
+
+              {queuedFiles.length > 0 && (
+                <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 mt-3">
+                  {queuedFiles.map((item) => (
+                    <div
+                      key={item.id}
+                      className="relative aspect-square bg-neutral-800 border border-white/20 overflow-hidden group"
+                      title={item.file.name}
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={item.previewUrl}
+                        alt={item.file.name}
+                        className="w-full h-full object-contain p-1"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => removeQueuedFile(item.id)}
+                        disabled={submitting}
+                        aria-label={`Remove ${item.file.name}`}
+                        className="absolute top-1 right-1 w-6 h-6 bg-black/80 hover:bg-brand-red text-white text-xs font-bold flex items-center justify-center rounded-full disabled:opacity-40"
+                      >
+                        ×
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
+
+            {/* Progress bar */}
+            {uploadProgress && (
+              <div className="space-y-1.5">
+                <div className="flex justify-between text-xs text-white/60">
+                  <span>Uploading to {category}...</span>
+                  <span>
+                    {uploadProgress.done} / {uploadProgress.total}
+                  </span>
+                </div>
+                <div className="w-full h-1.5 bg-neutral-800 overflow-hidden">
+                  <div
+                    className="h-full bg-brand-red transition-all duration-200"
+                    style={{
+                      width: `${Math.round(
+                        (uploadProgress.done / Math.max(1, uploadProgress.total)) * 100
+                      )}%`,
+                    }}
+                  />
+                </div>
+              </div>
+            )}
 
             {/* Message */}
             {message && (
               <div
-                className={`px-4 py-3 text-sm font-medium border ${
+                className={`px-4 py-3 text-sm font-medium border break-words ${
                   message.type === "success"
                     ? "bg-green-900/20 border-green-500/30 text-green-400"
                     : "bg-brand-red/10 border-brand-red/30 text-brand-red"
@@ -342,7 +506,11 @@ export default function AdminStickersPage() {
               disabled={submitting}
               className="w-full bg-brand-red hover:bg-red-700 disabled:opacity-50 text-white font-bebas text-xl tracking-widest py-4 transition-colors"
             >
-              {submitting ? "UPLOADING..." : "UPLOAD STICKER"}
+              {submitting && uploadProgress
+                ? `UPLOADING ${uploadProgress.done} OF ${uploadProgress.total}...`
+                : queuedFiles.length > 1
+                  ? `UPLOAD ${queuedFiles.length} STICKERS`
+                  : "UPLOAD STICKER"}
             </button>
           </form>
         </div>

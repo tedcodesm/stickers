@@ -25,7 +25,8 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  let savedImageId: string | null = null;
+  const createdImageIds: string[] = [];
+  const createdStickerIds: string[] = [];
   try {
     const form = await request.formData();
     const category = String(form.get("category") || "");
@@ -48,22 +49,56 @@ export async function POST(request: NextRequest) {
       price = Math.round(parsedPrice * 100) / 100;
     }
 
+    const rawEntries = [...form.getAll("files"), ...form.getAll("file")];
+    const files = rawEntries.filter(
+      (entry): entry is File => entry instanceof File && entry.size > 0
+    );
+
+    if (files.length === 0) {
+      return NextResponse.json(
+        { error: "Please choose at least one picture" },
+        { status: 400 }
+      );
+    }
+
     await dbConnect();
-    const image = await saveImage(form.get("file"));
-    savedImageId = String(image._id);
 
-    const sticker = await Sticker.create({
-      title,
-      description,
-      category: category as (typeof CATEGORIES)[number],
-      image_url: `/api/images/${image._id}`,
-      price,
-    });
+    const created = [];
+    for (const file of files) {
+      let imageId: string | null = null;
+      try {
+        const image = await saveImage(file);
+        imageId = String(image._id);
+        createdImageIds.push(imageId);
 
-    return NextResponse.json({ sticker }, { status: 201 });
+        const sticker = await Sticker.create({
+          title,
+          description,
+          category: category as (typeof CATEGORIES)[number],
+          image_url: `/api/images/${image._id}`,
+          price,
+        });
+        createdStickerIds.push(String(sticker._id));
+        created.push(sticker);
+      } catch (err) {
+        if (imageId && !createdStickerIds.length) {
+          await Image.findByIdAndDelete(imageId).catch(() => undefined);
+        }
+        throw err;
+      }
+    }
+
+    return NextResponse.json(
+      { sticker: created[0], stickers: created, count: created.length },
+      { status: 201 }
+    );
   } catch (error) {
-    if (savedImageId) {
-      await Image.findByIdAndDelete(savedImageId).catch(() => undefined);
+    // Clean up any partial records created during a failed batch request
+    if (createdStickerIds.length > 0) {
+      await Sticker.deleteMany({ _id: { $in: createdStickerIds } }).catch(() => undefined);
+    }
+    if (createdImageIds.length > 0) {
+      await Image.deleteMany({ _id: { $in: createdImageIds } }).catch(() => undefined);
     }
     if (error instanceof ImageError) {
       return NextResponse.json({ error: error.message }, { status: 400 });
